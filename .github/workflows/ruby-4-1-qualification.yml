@@ -13,6 +13,7 @@ jobs:
     timeout-minutes: 15
     env:
       BUNDLE_FROZEN: "true"
+      BUNDLE_VERSION: "4.1.4"
       RAILS_ENV: production
       SECRET_KEY_BASE_DUMMY: "1"
       PERRON_HOST: perron.example.test
@@ -24,6 +25,7 @@ jobs:
       - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
           ruby-version: '4.1.0'
+          bundler: '4.1.4'
       - name: Verify stable Ruby
         run: ruby -e 'abort RUBY_DESCRIPTION unless RUBY_VERSION == File.read(".ruby-version").strip.delete_prefix("ruby-") && RUBY_PATCHLEVEL >= 0'
       - name: Resolve a Ruby 4.1 compatible lock candidate
@@ -31,7 +33,7 @@ jobs:
           BUNDLE_FROZEN: "false"
         run: |
           ruby -e 'path = "Gemfile"; source = File.read(path); abort "CommonMarker constraint changed" unless source.sub!(%q{gem "commonmarker", "~> 2.3.2"}, %q{gem "commonmarker", "~> 2.6.1"}); File.write(path, source)'
-          bundle lock --update minitest commonmarker nokogiri --minor --strict --conservative --add-checksums
+          bundle _4.1.4_ lock --bundler=4.1.4 --update minitest commonmarker nokogiri --minor --strict --conservative --add-checksums
           git diff -- Gemfile
           git diff -- Gemfile.lock
       - name: Install the locked bundle
