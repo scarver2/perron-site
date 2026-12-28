@@ -38,15 +38,10 @@ jobs:
       - name: Verify the project Ruby pin
         if: matrix.ruby == '4.1.0'
         run: test "$(cat .ruby-version)" = "ruby-$EXPECTED_RUBY"
-      - name: Resolve the updated native build helper
-        env:
-          BUNDLE_FROZEN: "false"
-        run: |
-          bundle lock --update rb_sys --patch --conservative --add-checksums
-          git diff -- Gemfile.lock
       - name: Install the locked bundle
         run: bundle install
       - name: Render and verify static output
         run: |
           bundle exec bin/rails perron:build
           test -s output/index.html
+          git diff --exit-code -- Gemfile.lock
