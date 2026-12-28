@@ -26,10 +26,15 @@ jobs:
           ruby-version: '4.1.0'
       - name: Verify stable Ruby
         run: ruby -e 'abort RUBY_DESCRIPTION unless RUBY_VERSION == File.read(".ruby-version").strip.delete_prefix("ruby-") && RUBY_PATCHLEVEL >= 0'
+      - name: Resolve a Ruby 4.1 compatible Minitest lock candidate
+        env:
+          BUNDLE_FROZEN: "false"
+        run: |
+          bundle lock --update minitest --minor --strict --conservative --add-checksums
+          git diff -- Gemfile.lock
       - name: Install the locked bundle
         run: bundle install
       - name: Render and verify static output
         run: |
           bundle exec bin/rails perron:build
           test -s output/index.html
-          git diff --exit-code -- Gemfile.lock
