@@ -26,11 +26,13 @@ jobs:
           ruby-version: '4.1.0'
       - name: Verify stable Ruby
         run: ruby -e 'abort RUBY_DESCRIPTION unless RUBY_VERSION == File.read(".ruby-version").strip.delete_prefix("ruby-") && RUBY_PATCHLEVEL >= 0'
-      - name: Resolve a Ruby 4.1 compatible Minitest lock candidate
+      - name: Resolve a Ruby 4.1 compatible lock candidate
         env:
           BUNDLE_FROZEN: "false"
         run: |
-          bundle lock --update minitest --minor --strict --conservative --add-checksums
+          ruby -e 'path = "Gemfile"; source = File.read(path); abort "CommonMarker constraint changed" unless source.sub!(%q{gem "commonmarker", "~> 2.3.2"}, %q{gem "commonmarker", "~> 2.6.1"}); File.write(path, source)'
+          bundle lock --update minitest commonmarker --minor --strict --conservative --add-checksums
+          git diff -- Gemfile
           git diff -- Gemfile.lock
       - name: Install the locked bundle
         run: bundle install
