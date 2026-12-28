@@ -1,0 +1,47 @@
+name: Ruby 4.1 qualification
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build the Perron static site on Ruby ${{ matrix.ruby }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - ruby: '3.4.5'
+            runner: ubuntu-24.04
+          - ruby: '4.1.0'
+            runner: ubuntu-latest
+    env:
+      BUNDLE_FROZEN: "true"
+      EXPECTED_RUBY: ${{ matrix.ruby }}
+      RAILS_ENV: production
+      SECRET_KEY_BASE_DUMMY: "1"
+      PERRON_HOST: perron.example.test
+      PERRON_PROTOCOL: https
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
+        with:
+          ruby-version: ${{ matrix.ruby }}
+      - name: Verify stable Ruby
+        run: ruby -e 'abort RUBY_DESCRIPTION unless RUBY_VERSION == ENV.fetch("EXPECTED_RUBY") && RUBY_PATCHLEVEL >= 0'
+      - name: Verify the project Ruby pin
+        if: matrix.ruby == '4.1.0'
+        run: test "$(cat .ruby-version)" = "ruby-$EXPECTED_RUBY"
+      - name: Install the locked bundle
+        run: bundle install
+      - name: Render and verify static output
+        run: |
+          bundle exec bin/rails perron:build
+          test -s output/index.html
+          git diff --exit-code -- Gemfile.lock

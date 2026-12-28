@@ -1,6 +1,6 @@
 source "https://rubygems.org"
 
-gem "commonmarker", "~> 2.3.2"
+gem "commonmarker", "~> 2.10.1"
 gem "importmap-rails", "~> 2.2.2"
 gem "perron", github: "rails-designer/perron"
 gem "propshaft"
