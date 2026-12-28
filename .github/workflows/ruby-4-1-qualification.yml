@@ -9,12 +9,16 @@ permissions:
 jobs:
   build:
     name: Build the Perron static site on Ruby ${{ matrix.ruby }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        ruby: ['3.4.5', '4.1.0']
+        include:
+          - ruby: '3.4.5'
+            runner: ubuntu-24.04
+          - ruby: '4.1.0'
+            runner: ubuntu-latest
     env:
       BUNDLE_FROZEN: "true"
       EXPECTED_RUBY: ${{ matrix.ruby }}
