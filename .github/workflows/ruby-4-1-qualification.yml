@@ -31,7 +31,7 @@ jobs:
           BUNDLE_FROZEN: "false"
         run: |
           ruby -e 'path = "Gemfile"; source = File.read(path); abort "CommonMarker constraint changed" unless source.sub!(%q{gem "commonmarker", "~> 2.3.2"}, %q{gem "commonmarker", "~> 2.6.1"}); File.write(path, source)'
-          bundle lock --update minitest commonmarker --minor --strict --conservative --add-checksums
+          bundle lock --update minitest commonmarker nokogiri --minor --strict --conservative --add-checksums
           git diff -- Gemfile
           git diff -- Gemfile.lock
       - name: Install the locked bundle
