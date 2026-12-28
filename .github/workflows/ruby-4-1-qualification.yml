@@ -32,7 +32,7 @@ jobs:
         env:
           BUNDLE_FROZEN: "false"
         run: |
-          ruby -e 'path = "Gemfile"; source = File.read(path); abort "CommonMarker constraint changed" unless source.sub!(%q{gem "commonmarker", "~> 2.3.2"}, %q{gem "commonmarker", "~> 2.6.1"}); File.write(path, source)'
+          ruby -e 'path = "Gemfile"; source = File.read(path); abort "CommonMarker constraint changed" unless source.sub!(%q{gem "commonmarker", "~> 2.3.2"}, %q{gem "commonmarker", "~> 2.9.0"}); File.write(path, source)'
           bundle _4.1.4_ lock --bundler=4.1.4 --update minitest commonmarker nokogiri --minor --strict --conservative --add-checksums
           git diff -- Gemfile
           git diff -- Gemfile.lock
