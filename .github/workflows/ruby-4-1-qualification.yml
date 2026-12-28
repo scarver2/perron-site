@@ -8,12 +8,16 @@ permissions:
 
 jobs:
   build:
-    name: Build the Perron static site
+    name: Build the Perron static site on Ruby ${{ matrix.ruby }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby: ['3.4.5', '4.1.0']
     env:
       BUNDLE_FROZEN: "true"
-      BUNDLE_VERSION: "4.1.4"
+      EXPECTED_RUBY: ${{ matrix.ruby }}
       RAILS_ENV: production
       SECRET_KEY_BASE_DUMMY: "1"
       PERRON_HOST: perron.example.test
@@ -24,21 +28,19 @@ jobs:
           persist-credentials: false
       - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
-          ruby-version: '4.1.0'
-          bundler: '4.1.4'
+          ruby-version: ${{ matrix.ruby }}
       - name: Verify stable Ruby
-        run: ruby -e 'abort RUBY_DESCRIPTION unless RUBY_VERSION == File.read(".ruby-version").strip.delete_prefix("ruby-") && RUBY_PATCHLEVEL >= 0'
-      - name: Resolve a Ruby 4.1 compatible lock candidate
-        env:
-          BUNDLE_FROZEN: "false"
-        run: |
-          ruby -e 'path = "Gemfile"; source = File.read(path); abort "CommonMarker constraint changed" unless source.sub!(%q{gem "commonmarker", "~> 2.3.2"}, %q{gem "commonmarker", "~> 2.10.1"}); File.write(path, source)'
-          bundle _4.1.4_ lock --bundler=4.1.4 --update minitest commonmarker nokogiri --minor --strict --conservative --add-checksums
-          git diff -- Gemfile
-          git diff -- Gemfile.lock
+        run: ruby -e 'abort RUBY_DESCRIPTION unless RUBY_VERSION == ENV.fetch("EXPECTED_RUBY") && RUBY_PATCHLEVEL >= 0'
+      - name: Verify the project Ruby pin
+        if: matrix.ruby == '4.1.0'
+        run: test "$(cat .ruby-version)" = "ruby-$EXPECTED_RUBY"
       - name: Install the locked bundle
+        env:
+          # CommonMarker's make install can otherwise clean files while Cargo uses them.
+          MAKEFLAGS: "-j1"
         run: bundle install
       - name: Render and verify static output
         run: |
           bundle exec bin/rails perron:build
           test -s output/index.html
+          git diff --exit-code -- Gemfile.lock
