@@ -1,0 +1,42 @@
+name: Security patch qualification
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  frozen-build:
+    name: Frozen bundle and isolated static build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      BUNDLE_FROZEN: "true"
+      RAILS_ENV: production
+      SECRET_KEY_BASE_DUMMY: "1"
+      PERRON_HOST: perron.example.test
+      PERRON_PROTOCOL: https
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
+        with:
+          ruby-version: '3.4.5'
+      - name: Verify existing Ruby pin
+        run: |
+          test "$(cat .ruby-version)" = "ruby-3.4.5"
+          ruby -e 'abort RUBY_DESCRIPTION unless RUBY_VERSION == "3.4.5" && RUBY_PATCHLEVEL >= 0'
+      - name: Install frozen dependencies
+        run: |
+          bundle install
+          bundle check
+          git diff --exit-code -- Gemfile Gemfile.lock
+      - name: Verify security patch versions and native loading
+        run: |
+          bundle exec ruby -e 'require "debug"; require "puma/puma_http11"; abort "unexpected debug" unless Gem.loaded_specs.fetch("debug").version.to_s == "1.11.2"; abort "unexpected puma" unless Gem.loaded_specs.fetch("puma").version.to_s == "7.2.5"'
+      - name: Render locally without publishing
+        run: |
+          bundle exec bin/rails perron:build
+          test -s output/index.html
